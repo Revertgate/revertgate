@@ -43,6 +43,10 @@ jobs:
 Add `.revertgate.toml` with your test command (`test = "npm test"`), commit both in their own PR,
 then make the `revertgate` check **required** in branch protection.
 
+To pin, use a full commit SHA in place of `@v0`. The binary is committed in this repository
+and nothing is downloaded when the action runs, so a pinned commit always runs the same binary.
+`SHA256SUMS` lists its checksum.
+
 Free for public repositories. Private repositories need a subscription:
 https://revertgate.github.io/#pricing
 
