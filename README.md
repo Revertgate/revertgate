@@ -86,10 +86,49 @@ https://revertgate.github.io/#pricing
 | `theorem-changed` | warn | Lean: a theorem's statement changed |
 | `theorem-removed` | warn | Lean: a theorem disappeared from the PR's changed `.lean` files |
 | `definition-changed` | warn | Lean: a definition, or the `variable` binders, changed |
+| `risk-shell-command` | warn | A shell runs a command built from non-literal data: `os.system(cmd)`, `shell=True` on an f-string, `` exec(`git ${x}`) ``, `exec.Command("sh", "-c", cmd)` |
+| `risk-sql-built` | warn | A query call whose SQL (`SELECT`/`INSERT`/`UPDATE`/`DELETE`) is spliced together with an f-string, `${}`, `+`, `%` or `format!`/`Sprintf`. Bound parameters (`?`, `$1`, `%s, (x,)`, `:name`) and tagged templates don't count |
+| `risk-weak-crypto` | warn | ECB mode, DES/3DES/RC4, `crypto.createCipher`, JWT `alg: none`, a zero or literal nonce/IV. MD5 and SHA-1 are not flagged |
+| `risk-tls-verify-off` | warn | `verify=False` on a requests/httpx call, `rejectUnauthorized: false`, `InsecureSkipVerify: true`, `ssl._create_unverified_context`, `danger_accept_invalid_certs(true)` |
+| `risk-insecure-random` | warn | `Math.random()`, `random.*`, `math/rand`, `new Random()` on a line whose names say token, secret, password, otp, nonce, salt, session, API key or CSRF |
+| `risk-regex-backtracking` | warn | A regex with a nested unbounded quantifier such as `(a+)+` or `(\w+\s?)*` (not in Go or Rust, whose engines are linear-time) |
+| `risk-new-dependency` | warn | A new direct dependency in package.json, requirements*.txt, pyproject.toml, Cargo.toml or go.mod that its public registry doesn't have, first published fewer than `min_age_days` ago, or that couldn't be checked; established packages and version bumps are silent |
 
 Override any severity in `.revertgate.toml` under `[rules]` (`block`, `warn`, `off`). Revertgate reads
 that file **from the base commit**, so a PR can't relax its own check. A maintainer can add
 the `revertgate-override` label to merge past blocking findings; they are still reported.
+
+### Risk areas
+
+The `risk-*` rules point at kinds of code AI assistants are documented to get wrong often, and
+say what extra proof each needs. They never claim a bug: each finding is a heuristic over the
+diff. To keep false alarms rare they look only at lines the PR **adds**, only in code files
+(not tests, docs or lockfiles), skip comments, and report at most one finding per file (the
+first matching line, with a count). Turn one off, or make it block, under `[rules]`; skip paths
+with `ignore`.
+
+`risk-new-dependency` looks each new package up on its public registry (npm, PyPI, crates.io,
+the Go module proxy) and says nothing about packages that exist and are at least
+`min_age_days` old. It reports packages the registry doesn't have, packages published
+recently, and, separately, packages it could not check (timeout, rate limit, server error);
+a failed lookup is never reported as missing, and a name that isn't valid for its registry
+is reported as such without being sent. **What is sent:** only package names, over HTTPS,
+directly to the public registries your package manager contacts anyway (proxy settings in
+the environment are not used); no repository name, path, token or licence key. At most 25
+names are looked up per run, with a 5 s timeout each
+and about 20 s in total; the rest are reported as unchecked. Turn lookups off with
+`--offline` on `check` or `scan`, or `registry_check = false`; that also turns off every
+dependency finding. Private packages go under `ignore`, and are never looked up or reported:
+
+```toml
+[dependencies]
+registry_check = true          # the default
+min_age_days = 14              # the default; younger packages are reported
+ignore = ["@myorg/*", "internal-*"]
+```
+
+Full details, including how `check` and `scan` read manifests and the limits of the
+registry check, are in the source repository README.
 
 ### Banned patterns
 
