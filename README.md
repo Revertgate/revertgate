@@ -63,7 +63,7 @@ https://revertgate.github.io/#pricing
 
 | Rule | Default | Meaning |
 |---|---|---|
-| `unproven-change` | block | With the code change reverted, the tests still pass |
+| `unproven-change` | block | With the code change reverted, the tests still pass; the message names the tests the PR adds, which passed without the change too |
 | `tests-failing` | block | The tests fail on the PR, so nothing can be proven |
 | `new-tests-not-run` | block | The PR adds test files the base branch's test command never runs (found by swapping them for a file that can't parse), so the revert check couldn't check them. Reported instead of `unproven-change` |
 | `skip-added` / `focus-added` | block | A new skip, `xit`, `#[ignore]`, `.only`, `fit` … |
@@ -72,6 +72,7 @@ https://revertgate.github.io/#pricing
 | `assertions-removed` | block | Net loss of assertions across the PR's test files |
 | `gate-tampered` | block | `continue-on-error`, `--passWithNoTests`, `\|\| true`, removed test steps … |
 | `revertgate-config-changed` | block | The PR edits Revertgate's own config or workflow |
+| `agent-instructions-changed` | warn | The PR edits its coding agent's own instructions (CLAUDE.md, AGENTS.md, GEMINI.md, `.cursorrules`, Cursor, Windsurf, Cline, Roo and Continue rules, Copilot instructions and prompts, `.claude/`): read them, since an agent can write itself permission for a shortcut |
 | `banned-pattern` | block | An added line matches one of your `[[ban]]` patterns (see below) |
 | `untested-file` | warn | Reverting this one file alone doesn't fail any test |
 | `no-tests` | warn | Code changed and no test did |
